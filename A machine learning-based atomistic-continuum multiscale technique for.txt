@@ -1,0 +1,2299 @@
+Contents lists available at ScienceDirect 
+
+International Journal of Mechanical Sciences 
+
+journal homepage: www.elsevier.com/locate/ijmecsci 
+
+A machine learning-based atomistic-continuum multiscale technique for 
+modeling the mechanical behavior of Ni3Al 
+
+A.R. Khoei *, M. Kianezhad 
+
+Department of Civil Engineering, Center of Excellence in Structures and Earthquake Engineering, Sharif University of Technology, Tehran 11365-9313, Iran   
+
+A R T I C L E  I N F O    
+
+A B S T R A C T    
+
+Keywords: 
+Multiscale method 
+Machine learning 
+Deep neural networks 
+Ni-based superalloys 
+Atomistic RVE 
+
+In  this  paper,  a  machine  learning-based  atomistic-continuum  multiscale  method  is  developed  to  model  the 
+mechanical behavior of Ni-based superalloys. The kinematic and energetic consistency principles are employed 
+to link the atomistic and continuum scales. The Ni-based superalloys with different void defects are proposed, 
+and the effect of various parameters is investigated to distinguish the proper atomistic RVE in the multiscale 
+analysis. The dataset of stress-strain samples is generated using the molecular dynamics analysis under various 
+loading conditions that is divided into several groups according to strain values by the K–means algorithm to 
+enhance the regression accuracy, in which a feedforward neural network is trained for each group. In order to 
+optimize the unknown parameters in neural networks, the Bayesian regularization approach is employed through 
+the optimization process. The material properties of the coarse-scale domain required for the multiscale analysis, 
+i.e., the stress tensor and tangent modulus, are then derived from the trained neural networks for each Gauss 
+integration  point.  Finally,  several  numerical  examples  are  solved  to  illustrate  the  capability  of  the  proposed 
+machine learning-based multiscale technique. The results of the multiscale method are compared with those of 
+molecular dynamics analysis that shows the capability of the proposed computational algorithm in capturing the 
+phenomena, such as the rupture and stress concentration in Ni-based superalloys   
+
+1. Introduction 
+
+There  are  enormous  developments  in  nano-science  and  nano- 
+technology; so the computational model is required to provide a com-
+plete understanding of the material behavior. The multiscale method is 
+one  of  the  computational  techniques  in  which  multiple  models  at 
+different scales are used simultaneously or sequentially to describe the 
+behavior of materials. At the nano-scale level, it is shown that the mo-
+lecular  dynamics  analysis  leads  to  a  good  accuracy;  however,  it  is 
+required a high computational cost to model a large-size system. In fact, 
+an atomistic-continuum multiscale method provides the ability to take 
+advantage  of  modeling  in  different  scales.  The  multiscale  method  in-
+volves two different scales, a ’coarse-scale’ and a ’fine-scale,’ that pro-
+vides a manner to establish the constitutive law of the problem from the 
+first principles or even from a more fundamental scientific basis than 
+what is figured out from the coarse-scale alone. The multiscale methods 
+can be classified into two categories; the ’sequential’ and ’concurrent’ 
+methods  [1].  In  the  sequential  multiscale  approaches,  the  fine-scale 
+analysis  is  generally  performed  as  a  ’preprocessing  step’  to  the 
+
+approach 
+
+coarse-scale  model,  in  which  the  fine-scale  analysis  generates  the 
+required parameters for the coarse-scale model [2]. In the concurrent 
+multiscale  methods,  the  analysis  is  carried  out  at  two  or  more  scales 
+simultaneously. There is a further classification of concurrent methods 
+into the ’partitioned-domain’ and ’hierarchical’ methods [3]. There are 
+various partitioned-domain methods reported in the literature, such as 
+the  coupling  atomistic-continuum  model  by  Curtin  and  Miller  [4], 
+bridging  multiscale 
+[5],  multiscale 
+quasi-continuum  model  by  Beex  et  al.  [6],  and  coupling 
+atomistic-continuum  model  for  heterogeneous  nano-crystalline  struc-
+tures by Khoei et al. [7,8] and Patil et al. [9]. On the contrary, the hi-
+erarchical multiscale methods utilize both the coarse- and fine-scales to 
+determine  a  constitutive  law  for  the  coarse-scale  based  on  the  repre-
+sentative volume element (RVE) defined in the fine-scale [10]. In this 
+method, the kinematic parameters and stress tensor is defined at each 
+material point of the coarse-scale domain using the averaging and ho-
+mogenization techniques over the corresponding RVE at the fine-scale. 
+The homogenization method is undoubtedly one of the main classes 
+of  multiscale  methods,  which  is  essentially  based  on  the  averaging 
+
+by  Erkmen 
+
+* Corresponding author. 
+
+E-mail address: arkhoei@sharif.edu (A.R. Khoei).  
+
+https://doi.org/10.1016/j.ijmecsci.2022.107858 
+Received 4 September 2022; Received in revised form 16 October 2022; Accepted 18 October 2022   
+
+InternationalJournalofMechanicalSciences239(2023)107858Availableonline20October20220020-7403/©2022ElsevierLtd.Allrightsreserved.A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+theorem.  The  technique  was  employed  by  Blanco  et  al.  [11]  in  the 
+framework  of  a  hierarchical  micro-macro  RVE-based  multiscale 
+approach  that  takes  the  inertia  and  body  forces  into  the  fine-scale. 
+Tchalla  et  al.  [12]  applied  the  finite  element  FE2  method  to  model 
+both the macro- and micro-scale levels within the multiscale analysis. 
+The  multiscale  analysis  of  Ni-based  superalloys  was  performed  by 
+Keshavarz et al. [13] that includes two sub-grain and homogenized grain 
+scales for modeling the crystal-plasticity. Fang et al. [14] presented a 
+hierarchical  multiscale  crystal  plasticity  framework  to  simulate  the 
+plasticity  and  strain  hardening  of  multi-principal  element  alloys.  The 
+Cauchy-Born (CB) hypothesis was used through the multiscale homog-
+enization technique to link the discrete atomistic space to the continuum 
+domain for defect-free materials when the single-crystalline lattices are 
+subjected to a homogeneous deformation [15–17]. Khoei and Aramoon 
+[18] presented a modified–CB hypothesis for the multiscale analysis of 
+surface  effects.  The  temperature-related  CB  hypothesis  was  applied 
+within a hierarchical multiscale method by Khoei and Ghahremani [19] 
+and  Khoei  et  al.  [20]  to  model  the  surface  effects  in  nanostructures. 
+Shahabodini et al. [21] proposed a higher-order CB multiscale technique 
+to simulate the embedded graphene by a nonlinear static analysis. The 
+Cauchy-Born hypothesis was also extended to model the heterogeneous 
+deformation of atoms in the multiscale analysis of plastic deformations 
+[22]. In addition, the molecular dynamics (MD) method has been used in 
+the framework of the multiscale homogenization technique to simulate 
+the behavior of materials at the nano-scale level. Khoei et al. [23] pre-
+sented  a hierarchical continuum-atomistic multiscale technique based 
+on  the  concept  of  atomistic  RVE  for  the  nonlinear  behavior  of  nano-
+materials. A hierarchical thermo-mechanical multiscale technique was 
+proposed by Jahanshahi et al. [24,25] in modeling the edge dislocations 
+in  nano-crystalline  structures,  where  the  mechanical  properties  of 
+atomistic  RVE  were  transferred  to  the  finite  element  mesh  in  the 
+upper-scale.  A  hybrid  continuum-atomistic  multiscale  model  was 
+developed by Ghafouri et al. [26] to study the vibrational behavior of 
+nanobeams made of FCC metals, in which the surface layer parameters 
+such as the surface elasticity, stress, and density were obtained using 
+molecular  dynamics  simulations.  Ahmadi  et  al.  [27]  employed  the 
+hyperelasticity theory to simulate the reinforced epoxy nanocomposites 
+via the hierarchical multiscale technique, where the model parameters 
+were derived by fitting the hyperelastic functions to the strain energy 
+curves obtained from the molecular dynamics analyses of atomistic RVE. 
+Budarapu et al. [28] developed a coarse graining multiscale technique to 
+model the fracture propagation, in which rectangular grids were utilized 
+on the atomistic model and the atoms of crack surface in each cell were 
+used  to  estimate  the  equivalent  coarse-scale  crack  surface  of  that 
+particular cell. 
+
+Despite  the  efficient  performance  of  the  hierarchical  continuum- 
+atomistic model, the multiscale technique based on the atomistic RVE 
+requires a massive computational cost, as the stress and material prop-
+erty tensors must be obtained for each material point in the coarse-scale 
+level using the MD analysis. Thus, the data-driven methods like machine 
+learning (ML) algorithms have been attracted by researchers to survey 
+the  challenges  of  integrating  machine  learning  and  multiscale  tech-
+niques in various fields, such as biological, biomedical, and behavioral 
+sciences [29–32]. Samaniego et al. [33] proposed an energy approach 
+for the solution of partial differential equations in computational me-
+chanics via machine learning. Unger and K¨onke [34] applied the arti-
+ficial  neural  networks  (ANN)  in  the  multiscale  analysis  of  reinforced 
+concrete beam to simulate the pullout of reinforcement bar in concrete, 
+in which the neural network was incorporated at the macro-scale level, 
+and the macroscopic stress versus crack opening response was obtained 
+from the meso-scale analyses. B´elisle et al. [35] developed a technique to 
+predict the physical properties of materials as a function of temperature, 
+composition, and applied external stresses using the ML technique. Le 
+et al. [36] presented a computational homogenization method based on 
+the neural networks (NN) to compute the nonlinearly elastic heteroge-
+neous structure; they derived the macroscopic strain and tangent tensors 
+
+by  replacing  the  NN  approximation  as  a  function  of  the  macroscopic 
+strain and other micro-structural parameters. Im et al. [37] proposed a 
+neural network constitutive model for crystal structures to construct the 
+stress-strain and  tangent  modulus–strain based  on the  data  computed 
+from  the  empirical  interatomic  potentials.  Yamanaka  et  al.  [38] 
+employed  the  deep  neural  networks  approach  to  evaluate  the  biaxial 
+stress-strain curves of aluminum sheets from a digital image represent-
+ing the crystallographic texture of a sample in sheet metal forming. The 
+combined  neural  networks-multiscale  analysis  was  proposed  by  re-
+searchers  to  study  the  nonlinear  behavior  of  materials,  including  the 
+nonlinear behavior of heterogeneous materials by Liu et al. [39], het-
+erogeneous materials subjected to random cyclic and non-proportional 
+loading  paths  by  Wu  et  al.  [40],  elastoplastic  material  behavior  by 
+Wang et al. [41], and multiphase porous media flow by Silva et al. [42]. 
+The  present  study  aims  to  develop  a  machine  learning-based  atom-
+istic-continuum  multiscale  method,  which  is  capable  of  modeling  the 
+highly  nonlinear  behavior  of  heterogeneous  materials,  such  as  the 
+Ni-based superalloys, with a more affordable computational cost. Single 
+crystal Ni-based superalloys have been an indispensable material for gas 
+turbines  and  power  plants  because  of 
+their  outstanding 
+high-temperature  creep,  fatigue,  and  oxidation  resistance  [43].  These 
+superior properties are attributed to the underlying sub-grains γ and γ′
+micro-structure  [44].  These  two  phases  include  regular  FCC  crystal 
+structure, mainly Ni in the γ channel and L12 ordered crystal structure in 
+γ′
+precipitates [45], as shown in Fig. 1. Due to the crucial role of single 
+crystal Ni-based superalloys, it is significant to study their mechanical 
+behavior [46–48]. 
+
+In the present study, the machine learning-based atomistic-contin-
+uum multiscale technique is developed using the concept of atomistic 
+RVE  in  the  framework  of  nonlinear  FEM  to  model  geometrical  and 
+material nonlinearities of the Ni/Ni3Al in nano-scale level. The consti-
+tutive law is derived by training the feedforward neural network on the 
+data obtained from the molecular dynamics (MD) analysis. This tech-
+nique can capture the nonlinear behavior of the Ni/Ni3Al at an afford-
+able computational cost. Hence, the simulations can be performed more 
+efficiently  than  the  classical  hierarchical  multiscale  methods  by  pre-
+serving accuracy. The outline of the article is as follows; in Section 2, the 
+coarse-scale  and  fine-scale  are  introduced  in  the  current  RVE-based 
+multiscale  method.  Moreover,  the  required  transition  laws  to  accom-
+plish the multiscale simulation are described in this section. Section 3 
+presents the molecular dynamics method for the fine-scale analysis of 
+Ni-based superalloys. In Section 4, the desired machine learning tech-
+nique is introduced, including the K-means algorithm to cluster the data 
+and the feedforward neural networks for regression. The Bayesian reg-
+ularization is described in this section for neural networks as a robust 
+method  to  avoid  overfitting.  Finally,  several  numerical  examples  are 
+solved in Section 5 to illustrate the efficiency and accuracy of the pro-
+posed computational model. 
+
+2. Multiscale computational homogenization 
+
+In this  section, the  fundamental  theoretical concepts  of multiscale 
+method  are  presented.  The  coarse-  and  fine-scale  domains  are  first 
+illustrated and a brief overview of the numerical techniques is presented 
+to model the coarse- and fine-scale domains. The kinematic and energy 
+consistency  principles  are  then  presented  as  the  most  critical  compo-
+nents of multiscale methods. In this manner, the RVE-based multiscale 
+model is established to analyze the homogenized response of materials 
+within the RVE. Note that it is considered that the principle of separation 
+of scales is preserved, in which the length of the fine-scale fluctuation 
+field ℓφ is smaller than the size of the RVE ℓfand much smaller than the 
+length of the coarse-scale fluctuation field ℓc, i.e., ℓφ  < ℓf < <ℓc [49]. 
+
+2.1. Coarse-scale domain 
+
+At the coarse-scale level, the equation of motion is obtained from the 
+
+InternationalJournalofMechanicalSciences239(2023)1078582A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 1. Morphology of two-phase Ni-based single crystal superalloy; (a) Micro-structure including γ channel and γ’ particles, (b) FCC crystalline structure of γ phase, 
+(c) FCC crystalline structure of γ’ phase. 
+
+momentum balance of a solid body subjected to loading and constraint. 
+In the absence of body forces, the momentum balance can be expressed 
+as 
+
+(
+
+Ff =
+
+∇0
+
+f xf
+
+)T
+
+(
+
+= Fc +
+
+∇0
+
+f φf
+
+)T
+
+(4) 
+
+∇0
+
+c PT
+
+c = ρ0
+
+c ¨xc
+
+(1)  
+
+where ∇0
+c  is the gradient operator with respect to the reference config-
+uration, Pc  is the first Piola-Kirchhoff stress tensor, ρ0
+c  is the coarse-scale 
+effective density in the reference configuration, xc denotes the position 
+vector in the current configuration, and ¨xc  is the vector of acceleration. 
+The  subscripts  ’c’  and  ’f’  refer  to  the  coarse-  and  fine-scales,  respec-
+tively. In order to solve the boundary value problem (BVP) in the mul-
+tiscale method, a constitutive relation must be established between the 
+energetical  and  kinematical  quantities  of  coarse-  and  fine-scales.  The 
+computational  homogenization  technique  derives  the  constitutive 
+response from an accurate analysis of microstructural RVE in the fine- 
+scale. The coarse-scale deformation gradient tensor Fc  is calculated at 
+each material point of the macro-scale, i.e. the integration points of the 
+coarse-scale mesh in the finite element framework, in which Fc is used to 
+impose the boundary conditions on the corresponding RVE. According 
+to  the  analysis  of  RVE,  the  coarse-scale  stress  tensor  Pc  and  material 
+property matrix Cc are obtained at each iterative solution. In the present 
+study, the coarse-scale domain is analyzed through the nonlinear finite 
+element method considering the geometrical nonlinearity. According to 
+the  equilibrium  equation,  the  difference  between  the  internal  and 
+external forces can be defined as 
+
+ψ(U) = fint (cid:0)
+
+fext = 0
+
+(2)  
+
+in  which  the  Newton-Raphson  procedure  is  employed  to  solve  the 
+nonlinear equilibrium Eq. (2) at each increment of loading. 
+
+2.2. Fine-scale domain 
+
+In the fine-scale level, the atomistic RVE is proposed to reflect the 
+behavior of each material point at the coarse-scale level. The periodic 
+boundary condition is imposed to avoid the surface effect of the RVE. A 
+position vector Δxf in the current configuration of the RVE is related to 
+the same position vector ΔXf in the reference configuration as 
+
+Δxf = Fc ⋅ ΔXf + φf
+
+(3)  
+
+c xc)T
+
+(cid:0) XR
+
+(cid:0) xR
+
+,  Δxf = xf
+
+f  and  ΔXf = Xf
+
+in  which  Fc = (∇0
+f  are  the 
+relative position vectors with respect to an arbitrary reference point. In 
+above, Fc is the homogeneous deformation gradient of coarse-scale, and 
+φf is the fine-scale fluctuation field, which is defined as a local fine-scale 
+superimposed  contribution  to  the  coarse-scale  deformation.  The  fine- 
+scale  deformation  gradient  tensor  Ff = (∇0
+f
+deformation, where the gradient operator ∇0
+f  is defined with respect to 
+the reference fine-scale configuration. Thus, the fine-scale deformation 
+gradient tensor Ff can be written as 
+
+describes  the  RVE 
+
+xf )T 
+
+The  fine-scale  deformation  gradient  field  Ff  consists  of  the  given 
+coarse-scale deformation gradient tensor Fc  and the fine-scale fluctua-
+tion  field φf, which  follows from the solution of fine-scale  BVP equa-
+tions. The second term of Eq. (4) indicates the contribution of the fine- 
+scale  fluctuation  field  at  the  deformation  gradient  of  the  fine-scale. 
+Regardless  of  the  presence  of  body  forces,  the  equilibrium  equation 
+for the RVE in terms of the fine-scale first Piola-Kirchhoff stress tensor Pf 
+can be written as 
+
+∇0
+
+f ⋅ PT
+
+f = 0
+
+(5)  
+
+2.3. Kinematic and energy consistency principles 
+
+Kinematical averaging is one of the most popular scale conjunction 
+rules employed to establish the coupling between the coarse and fine 
+scales. This rule expresses that the coarse-scale deformation gradient Fc 
+is  obtained  from  the  volume  average  of  the  corresponding  fine-scale 
+deformation gradient Ff as [50] 
+
+∫
+
+Fc =
+
+1
+Ω0
+f
+
+Ff dΩ
+
+Ω0
+f
+
+(6)  
+
+is  the  volume  of  RVE  in  the  reference  configuration. 
+
+where  Ω0
+f 
+Substituting Eq. (4) into the above definition and applying the Diver-
+gence theorem to transform the volume integral into an integral over the 
+undeformed boundary Γ0
+f  of RVE with the outward normal vector nf, it 
+yields to 
+
+Fc = Fc +
+
+1
+Ω0
+f
+
+∫
+
+)T
+
+(
+
+∇0
+
+f φf
+
+Ω0
+f
+
+dΩ = Fc +
+
+1
+Ω0
+f
+
+∫
+
+φf ⊗ nf dΓ
+
+Γ0
+f
+
+(7) 
+
+It is obvious from the above equation that the contribution of the 
+fine-scale  fluctuation  field  in  the  second  term  of  the  right-hand  side 
+should be vanished to satisfy the equation. There are several boundary 
+conditions proposed by researchers that impose the fluctuation field to 
+be zero; they are the Taylor (or Voigt), uniform displacement (or linear), 
+and  periodic boundary  conditions (Fig. 2).  The Taylor  boundary con-
+dition enforces that the whole domain of RVE deforms according to the 
+prescribed Fc, i.e. φf = 0 and Ff = Fc for ∀Xf ∈ Ω0
+f . The linear boundary 
+condition imposes that the fluctuation field is only zero at the boundary 
+of  RVE  and  leaves  the  fluctuation  of  the  remaining  domain  undeter-
+mined, i.e. φf = 0 and Δxf = Fc ⋅ ΔXf for ∀Xf ∈ Γ0
+f . The periodic boundary 
+condition imposes that the fluctuation of the opposite sides of the RVE 
+(cid:0) X(cid:0)
+f  and  x+
+must  be  the  same,  i.e.  φ+
+),  in 
+f
+f
+which the RVE boundaries are divided into ’+ ’ and ’(cid:0)
+’ and the opposite 
+outward  normal  vectors  are  defined  as  n+
+= (cid:0) n(cid:0)
+f .  Among  the  con-
+straints mentioned above, the Taylor boundary condition estimates the 
+overall  material  properties  of  the  RVE,  while  the  linear  and  periodic 
+boundary conditions are used to solve the BVP of the RVE. Basically, the 
+
+= Fc ⋅ (X+
+
+= φ(cid:0)
+
+x(cid:0)
+f
+
+(cid:0)
+
+f
+
+f
+
+f
+
+InternationalJournalofMechanicalSciences239(2023)1078583A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 2. A schematic illustration of (a) Taylor boundary condition enforcing the whole domain to deform according to the prescribed F, (b) Linear boundary condition 
+enforcing the boundary of the RVE to deform according to prescribed F, and (c) Periodic boundary condition enforcing the fluctuation of the two opposite sides 
+are equal. 
+
+periodic  boundary  condition  is  widely  used  in  the  multiscale  method 
+since it is less restrictive than other boundary conditions [51]. 
+
+The  compatibility  of  the  kinematic  and  energy  should  be  held 
+simultaneously  between  the  fine-  and  coarse-scales  in  the  multiscale 
+method. This transition is generally established based on the so-called 
+Hill-Mandel condition [52]. This principle requires the equality of the 
+volume average of work variation performed on the RVE and the work 
+variation  performed  at  the  corresponding  material  point  in  the 
+coarse-scale.  The  Hill-Mandel  condition  in  terms  of  the  deformation 
+gradient tensor and the first Piola-Kirchhoff stress tensor is defined as 
+
+Pc =
+
+∫
+
+Γ0
+f
+
+1
+Ω0
+f
+
+Pf ⊗ Xf dΓ
+
+(12) 
+
+In  order  to  achieve  a  more  straightforward  form  of  Eq.  (12),  the 
+
+Divergence theorem is applied to transfer it into a volume integral as 
+
+∫
+
+Pc =
+
+1
+Ω0
+f
+
+nf ⋅ PT
+
+f ⊗ Xf dΓ =
+
+Γ0
+f
+
+∫
+
+1
+Ω0
+f
+
+(
+
+)
+
+∇0
+f ⋅
+
+PT
+f ⊗ Xf
+
+dΩ
+
+Ω0
+f
+
+(13) 
+
+= 0 and ∇0
+
+f Xf = I, it can be shown that Pf =
+
+According to ∇0
+f ⋅ (PT
+
+f ⋅ PT
+⊗ Xf ), hence 
+∫
+
+f
+
+f
+
+∇0
+
+(8)  
+
+Pc =
+
+1
+Ω0
+f
+
+Pf dΩ
+
+Ω0
+f
+
+(14) 
+
+Thus, it can be concluded that the coarse-scale first Piola-Kirchhoff 
+stress  tensor  can  be  obtained  as  the  volume  average  of  the  fine-scale 
+first  Piola-Kirchhoff  stress  tensor  based  on  the  Hill-Mandel  energy 
+compatibility. 
+
+δxf dΩ
+
+(9)  
+
+3. Molecular dynamics analysis 
+
+in which the integral in the above equation can be obtained using the 
+chain rule as 
+∫
+
+∫
+
+∫
+
+Pc : δFT
+
+c =
+
+1
+Ω0
+f
+
+Pf
+
+: δFT
+
+f dΩ
+
+Ω0
+f
+
+: δFT
+
+f dΩ =
+
+(
+
+∇0
+f .
+
+PT
+f .δxf
+
+(
+
+)
+
+)
+
+Pf
+
+: ∇0
+
+f δxf dΩ
+
+∫
+
+(
+
+)
+
+Ω0
+f
+
+dΩ (cid:0)
+
+Ω0
+f
+
+∇0
+
+f . PT
+
+f
+
+∇0
+f .
+
+PT
+f .δxf
+
+dΩ
+
+Pf
+Ω0
+f
+∫
+
+=
+
+=
+
+Ω0
+f
+
+∫
+
+Ω0
+f
+
+in which the fine-scale equilibrium Eq. (5) is used in the above equation. 
+Substituting Eq. (9) into (8) and applying the Divergence theorem leads 
+to 
+
+Pf
+
+: δFT
+
+f dΩ =
+
+Ω0
+f
+
+Pf .δxf dΓ
+
+Γ0
+f
+
+(10) 
+
+∫
+
+1
+Ω0
+f
+
+1
+Ω0
+f
+
+(cid:0)
+
+Pf .
+
+Γ0
+f
+
+∫
+
+1
+Ω0
+f
+
+)
+
+Substituting the variation of Eq. (3) into (10) results in 
+(
+∫
+
+)
+
+∫
+
+δFc ⋅ Xf + δφf
+
+dΓ =
+
+Pf ⊗ Xf dΓ
+
+1
+Ω0
+f
+
+Γ0
+f
+
+: δFT
+
+c +
+
+1
+Ω0
+f
+
+∫
+
+Γ0
+f
+
+Pf ⋅ δφf dΓ
+
+(11)  
+
+in which the last integral involves the RVE average work produced by 
+the fluctuation of fine-scale. It can be shown that the work done by the 
+fine-scale  fluctuation  vanishes  if  the  aforementioned  constraints  are 
+employed. Hence, Eq. (11) becomes 
+
+In this section, a more thorough explanation of the fine-scale analysis 
+is described based on the molecular dynamics (MD) method. An over-
+view of the MD analysis is first presented and the simulation setup for 
+modeling  the  atomistic  RVE  is  provided.  In  order  to  derive  the  me-
+chanical  behavior  of  the  Ni-based  superalloys,  the  procedure  for 
+modeling  of  the  atomistic  RVE  is  illustrated  by  obtaining  the  proper 
+values  of  the  strain  rate  of  loading  and  RVE  size.  There  are  various 
+techniques proposed to simulate the material at the atomistic level. The 
+molecular  dynamics  (MD)  method  is  a  powerful  tool  that  has  been 
+employed  to  illustrate  the  physical  phenomena  at  the  atomistic  scale 
+[53].  In  the  MD  method,  the  behavior  of  atoms  is  derived  from  the 
+classical mechanic’s laws. The embedded atom method (EAM) has been 
+widely used as a semi-empirical interatomic potential to simulate the 
+atomistic model [54]. According to the EAM method, the total energy of 
+an atomistic system Etotal can be expressed as 
+∑
+(cid:0)
+
+∑
+
+∑
+
+)
+
+)
+
+(cid:0)
+
+Etotal =
+
+Fi(ρi) +
+
+Φij
+
+rij
+
+, ρi =
+
+ρa
+j
+
+rij
+
+(15)  
+
+1
+2
+
+i
+
+i, j,i ∕= j
+
+j ∕= i
+
+where  Fi  is  the  embedding  function  of  atom  i,  ρi  is  the  total  electron 
+(rij) is  the  electron  density in  the 
+density  in  the  position of  atom  i, ρa
+j
+
+InternationalJournalofMechanicalSciences239(2023)1078584A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+position of atom i due to the presence of atom j, Φij  is a pair-wise po-
+tential  function,  and  rij  is  the  distance  between  atoms  i  and  j.  In  this 
+study,  the  EAM  potential  developed  by  Taylor–Pun–Mishin  [55]  is 
+employed. 
+
+The  first  Piola-Kirchhoff  stress  of  the  atomistic  system  P  can  be 
+
+calculated as 
+
+P =
+
+1
+2 Ω0
+
+total
+
+∑
+
+∑
+
+r0
+ij ⊗ fij
+
+i
+
+j ∕= i
+
+(16)  
+
+where  Ω0
+total  is  the  total  volume  of  the  atomistic  system  at  the  initial 
+configuration,  r0
+ij  is  the  distance  vector  between  atoms  i  and  j  in  the 
+initial configuration, and fij is the force exerted on atom i by atom j. By 
+taking  the  derivation  from  the  first  Piola-Kirchhoff  stress  tensor  with 
+respect to the deformation gradient, the tangent modulus of atom α can 
+be obtained as 
+∂Pα
+ij
+∂Fα
+kl
+
+Cα
+PK
+
+=
+
+ijkl
+
+)
+
+(cid:0)
+
+(17)  
+
+where F
+
+α 
+
+is the deformation gradient assigned to the atom α. 
+
+In  the  MD  simulation  procedure,  the  accelerations  are  first  calcu-
+lated; the velocity Verlet algorithm is then used for the time integration 
+within the time step Δt to update the velocities and displacements. In 
+this  study,  the  underlying  atomistic  RVE  at  the  fine-scale  is  analyzed 
+using the molecular dynamics method based on the Largerscale Atomic 
+Molecular Massively Parallel Simulator (LAMMPS) program [56]. The 
+atomistic RVE is comprised of a γ′
+precipitate inside the γ matrix, both 
+located on the [1 0 0] plane of the FCC lattice. The time step is set to 3fs. 
+The  system  temperature  is  set  to  room  temperature.  Moreover,  the 
+Nose-Hoover thermostat is utilized to preserve the temperature of the 
+system  steady  during  the  simulation  of  RVE.  The  periodic  boundary 
+condition is employed in three directions to vanish the surface effect. 
+Before  starting  the  simulation,  the  Conjugate  Gradients  method  is 
+employed  to  minimize  the  energy  of  the  atomistic  system.  The  mini-
+mization process continues until the energy of the whole system reaches 
+a constant value. The system is then relaxed under a constant pressur-
+e/temperature  ensemble  (NPT)  to  attain  the  stress-free  atomic 
+configuration. 
+
+3.1. Ni–based superalloys 
+
+Ni-based  superalloys  have  many  applications  in  industry.  The 
+experimental studies approved that void defects in cast metal products 
+are  a  typical  result  of  solidification  shrinkage.  The  presence  of  point 
+defects in Ni-based superalloys affects the properties of the structure, 
+such as the diffusion and creep behavior, mechanical hardening, plastic 
+deformation, and order-disorder phenomena [57]. Krawczyk et al. [58, 
+59] investigated the defect creation in a jet engine blade using x–ray 
+topography and positron annihilation spectroscopy. They reported that 
+some regions, like the as-cast regions of the blade roots, contain high 
+concentrations of voids and pores. In Ni-based superalloys, the analysis 
+of the quantum method highlighted that the vacancy formation energy 
+on the Ni site is less than that of the Al site [60,61]. In this study, the 
+atomistic analysis of Ni-based superalloys is performed using different 
+void  defects,  and  the  effect  of  various  parameters  is  investigated  to 
+distinguish the proper atomistic RVE for the multiscale analysis. 
+
+In  Fig.  3,  the  RVEs  of  Ni-based  single  crystal  superalloys  are  pre-
+sented  together  with  the  contours  of  centro-symmetry  parameter  at 
+different void defects. In this figure, the 2D configurations of Ni-based 
+superalloys are also shown to demonstrate the distribution of void de-
+fects in γ  and γ′
+phases. It must be noted that since the number of Al 
+atoms to Ni atoms is one to three, and the vacancies on Ni sublattice 
+primary occur in γ′
+phase [61], the void defects are randomly distributed 
+in  γ′
+phase  with  the  ratio  of  one-quarter  for  Al  sublattice  and 
+three-quarters for Ni sublattice. In addition, the point defects in inter-
+metallic compound Ni3Al were investigated by Sun and Lin [62]; they 
+presented that the void concentration is higher on Ni sublattice than Al 
+sublattice. In Fig. 4, the stress-strain curves are plotted for the atomistic 
+RVE of Ni-based single crystal superalloys with the size of 4γ (cid:0) 20γ′
+(20 
+lattices of γ′
+surrounded by 4 lattices of γ  in all three directions) con-
+taining 55,296 atoms at the strain rate of 0.00091/ps for the uniaxial 
+tensile and shear loading tests. In this figure, some snapshots of the RVE 
+configuration  are  presented  at  different  strain  values,  in  which  the 
+green,  red,  and  light  gray  colors  in  the  snapshots  indicate  the  atoms 
+positioned  in  perfect  FCC,  HCP,  and  other  crystalline  structures, 
+respectively. 
+
+In order to obtain the optimal value of parameters in the MD anal-
+ysis, the uniaxial tensile and shear loading tests are performed in Figs. 5 
+and  6  for  different  values  of  strain  rate  of  loading  and  the  RVE  size, 
+respectively. In these figures, the effects of strain rate and RVE size are 
+shown  on  the  tensile  and  shear  stress–strain  curves  through  the 
+
+Fig. 3. The Ni-based single crystal superalloy with different percentages of void defects; (a) the contours of centro-symmetry parameter with an increase in void 
+defects, (b) the 2D cross section configuration of Ni-based superalloys with different void defects in γ and γ’ phase. 
+
+InternationalJournalofMechanicalSciences239(2023)1078585A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 4. The stress-strain curve for the atomistic RVE of Ni-based single crystal superalloy with 4 lattices of γ  phase and 20 lattices of γ’  phase in each direction 
+containing 55,296 atoms at the strain rate of 0.0009 1/ps; (a) the tensile test, (b) the shear test (the green, red, and light gray colors in the snapshots indicate the 
+atoms positioned in perfect FCC, HCP, and other crystalline structures, respectively). 
+
+molecular  dynamics  analysis  of  atomistic  RVE  for  the  perfect  RVE  as 
+well  as  the  RVE  with  1%,  2%,  and  3%  void  defects.  In  Fig.  5,  the 
+stress–strain curves of molecular dynamics analysis are plotted for the 
+tensile and shear tests on the RVE size of 4γ  (cid:0) 20γ′
+at different strain 
+rates of 0.015, 0.006, 0.002, 0.0009, 0.0004, and 0.0001 1/ps. Note that 
+a set of ten MD simulations are carried out for each RVE at the desired 
+value  of  void  defect,  in  which  the  position  of  defects  is  selected 
+randomly for each test. In these graphs, each curve presents the mean 
+value of ten MD analyzes, where the error bars show the minimum and 
+maximum values of stress. Obviously, the convergence can be achieved 
+in  stress–strain  curves  as  the  strain  rate  decreases.  Accordingly,  it  is 
+rational to choose the strain rate of 0.00091/ps for further MD analyzes 
+considering the computational costs. In Fig. 6, the stress–strain curves of 
+the  molecular dynamics  analysis are plotted  for the  tensile and  shear 
+tests using various numbers of lattice constants for the γ channel and γ′
+precipitate in the perfect RVE and the RVE with 1%, 2%, and 3% void 
+defects,  as  depicted  in  Table  1.  In  these  graphs,  n.γ  stands  for  the  n 
+number of lattices in γ phase, and m.γ′
+stands for the m number of lattices 
+in γ′
+phase. Obviously, there are no significant discrepancies between 
+the three RVEs with the size of 8γ (cid:0) 66γ′
+, so the 
+last one is chosen for further MD analyzes considering the less required 
+computational costs. Finally, the effect of RVE replication is studied in 
+Fig. 7 on the tensile and shear stress–strain curves through the molecular 
+dynamics analysis of the perfect RVE and the RVE with 1%, 2%, and 3% 
+void defects. To this end, the RVE of Ni-based single crystal superalloys 
+with  the  size  of  4γ  (cid:0) 20γ′
+is  replicated two  times  and  three  times  to 
+produce  a  total  of  8  and  27  RVEs,  including  442,368  and  1,492,992 
+atoms,  respectively.  Obviously,  a  good  consistency  can  be  observed 
+between  the  graphs  of  three  RVE  sizes.  According  to  different  case 
+studies performed here, the RVE of Ni-based single crystal superalloys 
+with the size of 4γ (cid:0) 20γ′
+is utilized at the strain rate of 0.00091/ps for 
+molecular  dynamics  analysis  in  order  to  obtain  the  stress  tensor  and 
+material property tensor through the data training process in the ma-
+chine learning system. 
+
+, and 4γ (cid:0) 20γ′
+
+, 4γ (cid:0) 33γ′
+
+4. Machine learning system 
+
+In  this  section,  the  machine  learning  method  is  presented  for  the 
+proposed  multiscale  technique.  The  procedure  of  data  generating  for 
+training neural networks is first described. The K (cid:0) means algorithm is 
+then employed to divide the dataset into several groups and to train the 
+data  for  each  group.  This  algorithm  helps  to  increase  the  regression 
+accuracy and enhance the trained machine learning system with a more 
+affordable  computational  cost.  Finally,  the  architecture  of  the  deep 
+neural network assigned to each group is provided. Machine learning is 
+a  branch  of  computer  science  and  artificial  intelligence  in  which  the 
+system can learn from data training algorithms and gradually ameliorate 
+
+what they have been learning [63]. In this study, we aim to gain ad-
+vantages of the machine learning capabilities in the multiscale analysis 
+of  Ni-based single  crystal superalloys in  order to  make the numerical 
+simulations  more  robust  and  decrease  the  computational  cost.  In  the 
+case  of  the  atomistic-continuum  multiscale  method,  the  ML-based 
+method makes the numerical simulations more efficient. Basically, the 
+nonlinear  finite  element  equation  must  be  solved  in  the  coarse-scale 
+domain  through  an  iterative  procedure,  where  an  atomistic  analysis 
+must be performed for each material Gauss point of the FE mesh at each 
+iteration of loading increment. However, a well-organized technique is 
+employed here based on the machine learning system to obtain the stress 
+tensor and material property tensor from the atomistic RVE by training 
+the  data  obtained  from  the  molecular  dynamics  analysis.  The  stress 
+tensor  and  material  property  tensor  are  then  utilized  within  the 
+nonlinear finite element solution of the coarse-scale domain. 
+
+4.1. Data generation 
+
+The neural network is established based on the data training process 
+in machine learning system. Although the ML-based technique can be 
+used  for  any  arbitrary  deformation  gradients  applied  to  three- 
+dimensional  atomistic  RVEs,  the  desired  deformation  gradients  are 
+limited to the plane-strain condition to reduce the computational cost. In 
+this manner, a number of deformation gradient tensor is proposed as the 
+loading paths. In two-dimensional plane-strain condition, the deforma-
+tion gradient tensor is expressed as 
+
+⎡
+
+⎣
+
+F =
+
+1 + λ11
+λ21
+0
+
+λ12
+1 + λ22
+0
+
+⎤
+
+⎦
+
+0
+0
+1
+
+(18)  
+
+in  which  the  deformation  gradient  tensor  is  applied  to  the  box  of 
+atomistic RVE, and the MD analysis is carried out using the predefined 
+strain rate on the relaxed RVE to reach the deformation gradient F, and 
+finally obtain the Cauchy stress tensor σ. The parameter λij  = λji  varies 
+from (cid:0) 0.2 to + 0.2 with a constant interval step of 0.02 to provide a 
+combination  of  various  loading  conditions,  including  the  elastic  and 
+elastoplastic behavior of the atomistic RVE. The deformation gradient is 
+also decomposed into N steps to capture the data during each increment 
+of  deformation  gradient  dF  = F1/N.  This  can  increase  the  number  of 
+dataset,  since  the  more  available  data  leads  to  the  more  accurate 
+regression. Having obtained the deformation gradient tensor F and the 
+Cauchy stress tensor σ, the Green-Lagrange strain tensor E and the sec-
+(FTF (cid:0) I)
+ond Piola-Kirchhoff stress tensor S can be calculated as E = 1
+2
+and  S = det(F) F(cid:0) 1σ F(cid:0) T,  respectively.  According  to  the  procedure 
+described above, a total number of 126,773 data samples is constructed, 
+in which each data sample includes E11, E22  and E12  as the input data, 
+and S11, S22, and S12 as the target data. Now, the Green-Lagrange strain 
+
+InternationalJournalofMechanicalSciences239(2023)1078586A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 5. The effect of strain rate on the tensile and shear stress-strain curves through the molecular dynamics analysis of atomistic RVE; (a) perfect RVE, (b) RVE with 
+1% voids, (c) RVE with 2% voids, (d) RVE with 3% voids (the curves present respectively the average of ten tensile and shear tests with randomly distributed void 
+defects where the error bars exhibit the upper and lower bounds of these tests). 
+
+tensor E11, E22  and E12  and its conjugate second Piola-Kirchhoff stress 
+tensor  S11,  S22  ,  and  S12  can  be  used  for  data  training  in  the  neural 
+networks. 
+
+In order to increase the regression accuracy, the data is divided into 
+several groups, in which a deep neural network is employed to train the 
+data  for  each  group.  In  the  artificial  intelligence  community,  these 
+
+groups are called clusters.  Various ML algorithms are proposed  in the 
+literature to construct clusters, in which the K (cid:0) means algorithm is one 
+of the most proper approaches implemented here [64]. In this manner, 
+the  set  of  stress-strain  data  generated  using  the  molecular  dynamics 
+analysis under various loading conditions is divided into several groups 
+by the K (cid:0) means algorithm according to the strain values in order to 
+
+InternationalJournalofMechanicalSciences239(2023)1078587A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 6. The effect of RVE size on the tensile and shear stress-strain curves in molecular dynamics analysis of atomistic RVE; (a) perfect RVE, (b) RVE with 1% voids, 
+(c) RVE with 2% voids, (d) RVE with 3% voids (n.γ stands for the n number of lattices in γ phase, and m.γ′
+phase – the curves 
+present respectively the average of ten tensile and shear tests with randomly distributed void defects where the error bars exhibit the upper and lower bounds of 
+these tests). 
+
+stands for the m number of lattices in γ′
+
+enhance the regression accuracy, in which a feedforward neural network 
+is trained for each group. 
+
+The K (cid:0) means algorithm aims to divide m points in n dimensions 
+into K clusters in a way that the mean squared error (MSE) is minimized. 
+In the K (cid:0) means algorithm, the error is defined as the distance of each 
+
+data sample to the centroid of its cluster [65], i.e. 
+
+{
+
+MSE
+
+c(i), ... , c(m), μ1, ... , μK
+
+}
+
+=
+
+1
+m
+
+∑m
+
+i = 1
+
+‖ x(i) (cid:0) μc(i) ‖2
+
+(19)  
+
+where c(i)(i = 1, 2, ..., K) is the index of the cluster to which the data 
+
+InternationalJournalofMechanicalSciences239(2023)1078588A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Table 1 
+Description of the desired atomistic RVE.  
+
+Case 
+
+γ lattice 
+
+γ′
+
+lattice 
+
+Number of atoms in the atomistic RVE    
+
+1 
+2 
+3 
+4 
+5 
+
+4γ 
+4γ 
+4γ 
+4γ 
+8γ 
+
+10γ′
+14γ′
+20γ′
+33γ′
+66γ′
+
+No–voids 
+
+1% voids 
+
+2% voids 
+
+3% voids 
+
+10,976 
+23,328 
+55,296 
+202,612 
+1,620,896 
+
+10866 
+23095 
+54743 
+200586 
+1604687 
+
+10756 
+22861 
+54190 
+198560 
+1588478 
+
+10647 
+22628 
+53637 
+196534 
+1572269  
+
+sample x(i) is assigned, μK
+∈ Rn is the centroid of the cluster K, and μc(i) is 
+the centroid of the cluster to which the data sample x(i) is assigned. The 
+procedure of the K (cid:0) means algorithm can be expressed as follows; (i) 
+determine the number of clusters K, (ii) initialize the centroids of clus-
+ters by selecting K data samples randomly, (iii) assign each data sample 
+to the closest centroid, (iv) compute the MSE, and (v) obtain the new 
+centroids of the clusters by taking the average of all data samples that 
+belong to each cluster. This procedure continues until the assignment of 
+data  samples  to  clusters  does  not  change.  In  order  to  determine  the 
+number of clusters K in the K (cid:0) means algorithm the elbow method is 
+utilized here [66]. The concept is to start with K = 2, keep increasing K 
+by 1, and calculate the MSE at each step. Then, plot the variation of MSE 
+with the number of clusters K; it is rational that the MSE should decrease 
+as the number of clusters increases and then becomes smooth. The point 
+where the MSE curve roughly becomes flat is the desired value of K in 
+the K (cid:0) means algorithm. 
+
+4.2. Neural network 
+
+The artificial neural network (ANN) is a complex regression model 
+that  attempts  to  produce  a  machine  as  a  predicting  function  with  a 
+minimum error regarding the original data. Basically, a single neuron is 
+somehow impractical and generally acts as a simple numerical compu-
+tation.  However,  if  it  is  combined  with  more  neurons,  the  inter-
+connectivity  yields  to  a  relationship  that  often  performs  better  than 
+other  ML  techniques.  The  complexity  of  the  network  depends  on  the 
+number of hidden layers and the number of neurons in each layer. A 
+typical neural network generally has a number of adjustable parameters, 
+i.e. weights and biases. The main part of a neural network is to obtain a 
+combination of the weight and bias parameters in such a way that leads 
+to  the  minimum  error  regarding  the  original  data.  In  this  study,  the 
+generated data from the MD analysis contains 126,773 data samples for 
+each  percentage  of  the  void  defects  that  is  first  divided  into  several 
+clusters. The data samples are then reordered randomly, where 85% of 
+the data in each cluster is used to train the NN, called training data, and 
+15% of the data is used to test the NN, known test data. The test data is 
+finally applied to evaluate the performance of the machine in predicting 
+the data that is not incorporated in data training. 
+
+One of the most practical neural network methods is the feedforward 
+neural network, which is also known as multilayer perceptrons [67]. A 
+general architecture of the feedforward neural network with two hidden 
+layers  proposed  here  is  depicted  in  Fig.  8.  This  figure  describes  the 
+connection between the neurons of different layers and provides infor-
+mation about the weighted values offered for the connection of the two 
+nodes. The weighted values indicate the importance of each input data 
+to  the  output  data.  According  to  all  input  data  and  corresponding 
+weighted values, an activation function is constructed to determine how 
+one node becomes the input of the node in the next layer. This process of 
+transmitting data from one layer to the next layer defines the feedfor-
+ward neural network. In this manner, the first step is defined to provide 
+the input data for the neurons of the first hidden layer as 
+
+h[2]
+j = f [2]
+
+(
+
+∑n[1]
+
+i = 1
+
+)
+
+ij xi + b[1]
+w[1]
+
+j
+
+(20)  
+
+[2]
+j 
+
+where h
+
+is the input of neuron j in the second layer, and f[2]  is the 
+activation function of the first layer. Having obtained the output of the 
+first layer, the procedure continues by calculating the output of subse-
+quent layers as 
+(
+
+)
+
+h[ℓ+1]
+j
+
+= f [ℓ+1]
+
+ij h[ℓ]
+w[ℓ]
+
+i + b[ℓ]
+
+j
+
+(21)  
+
+∑n[ℓ]
+
+i = 1
+
+in  which  the  output  of  the  final  layer  can  be  obtained  by  moving 
+sequentially through each layer ℓ. There are various activation functions 
+f proposed in the literature, in which the hyperbolic tangent function 
+leads to better accuracy [68,69]. In this study, the performance of the 
+two  standard  activation  functions,  i.e.  the  tangent  hyperbolic  and  lo-
+gistic  sigmoid,  is  investigated;  it  has  been  observed  that  there  is  no 
+significant  difference  between  these  two  functions.  In  Table  2,  the 
+activation  functions  employed  for  the  neurons  of  hidden  layers  and 
+output layer are presented in the feedforward neural network. 
+
+In order to determine the number of neurons for each hidden layer, a 
+procedure is performed as follows; first, the number of neurons in the 
+hidden layers is set equal to the number of neurons in the input layer, e. 
+g., in this study, the number of neurons is three in the input layer, and 
+the number of neurons in both hidden layers is chosen identically. The 
+procedure commences by calculating the error of the training and test 
+data for the set of ten datasets. Because of different initial points in the 
+optimization  procedure,  the  result  of  training  process  can  be  slightly 
+different for the set of ten datasets. In the next step, a neuron is added to 
+the neurons of hidden layers, and the training process is performed ten 
+times. This procedure is continued for different numbers of neurons in 
+the hidden layers, and the average error of the repeated training and test 
+data is obtained for each case of the number of neurons. It is clear that 
+the error of the training and test data decreases as the number of neurons 
+increases in hidden layers. Accordingly, the optimal number of neurons 
+in the layers of a neural network can be obtained based on the minimum 
+error value of the test data. 
+
+4.3. Bayesian regularization training process 
+
+[71], 
+
+gradient 
+
+conjugate 
+
+quasi-Newton 
+
+In order to evaluate the performance of the network, a cost function 
+is generally defined to measure the difference between the target and 
+output data. To minimize the cost function in the training process, an 
+optimization problem must be solved to determine the weight and bias 
+parameters in the NN. There are various training methods employed to 
+minimize  the  cost  function,  including  the  conjugate  gradient  [70], 
+scaled 
+[72], 
+Levenberg-Marquardt [73], and Bayesian regularization [74] methods. 
+In  this  study,  a  comparison  is  performed  among  the  above  training 
+methods  to  present  the  best  choice  according  to  the  type  of  problem 
+proposed  here.  In  Fig.  9,  the  training  process  is  performed  using  the 
+above approaches for the stress–strain curves of a shear loading test. In 
+this figure, the shaded area presents the difference between the upper 
+and  lower  bounds  of  various  training  algorithms  for  100  repetitions. 
+Clearly, the output data obtained by the Bayesian regularization training 
+algorithm illustrates the best fit to the target data obtained from the MD 
+analysis. Moreover,  due to  the very close  proximity  of the  upper and 
+lower  bounds  to  the  mean  value  in  the  Bayesian  regularization  algo-
+rithm, the lowest scatter is obtained in this training process. In Table 3, 
+the average values of training and test errors are given for 100 repeti-
+tions  of  training  using  different  training  approaches.  Clearly,  the 
+Bayesian  regularization  algorithm  presents  the  lowest  error  value  for 
+training  and  test  data;  however,  it  requires  considerable  time  and 
+memory for the training process. In this study, the performance of the 
+machine  learning  system  designed  here  is  also  investigated  by 
+comparing the outputs of the Bayesian regularization training process 
+and those of molecular dynamics analysis at the same strain value for the 
+training  and  test  data.  It  was  observed  that  the  results  of  output  and 
+
+InternationalJournalofMechanicalSciences239(2023)1078589A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 7. The effect of RVE replication on the tensile and shear stress-strain curves through the molecular dynamics analysis of atomistic RVE; (a) perfect RVE, (b) RVE 
+with 1% voids, (c) RVE with 2% voids, (d) RVE with 3% voids (the curves present respectively the average of ten tensile and shear tests with randomly distributed 
+void defects where the error bars exhibit the upper and lower bounds of these tests). 
+
+target data are in a good agreement for both the training and test data; 
+hence,  the  Bayesian  regularization  algorithm  is  employed  for  the 
+training process of the proposed neural networks. 
+
+According to the procedure described in preceding sections, a total 
+number of 126,773 data samples (atomistic RVEs) is first constructed 
+from  the  Ni/Ni3Al  with  respect  to  the  desired  deformation  gradient 
+
+tensor  F;  each  data  sample  is  then  modeled  using  the  molecular  dy-
+namics analysis under the predefined deformation gradient F to derive 
+the stress–strain of the Ni/Ni3Al atomistic RVE; and finally the Bayesian 
+regularization training process is employed on the stress–strain datasets 
+obtained  from  the  MD  analyses  of  the  atomistic  RVE  to  derive  the 
+constitutive law of the Ni-based single crystal superalloys. In Fig. 10, the 
+
+InternationalJournalofMechanicalSciences239(2023)10785810A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 8. The architecture of the feedforward artificial neural network with two hidden layers.  
+
+Table 2 
+Activation functions for the hidden and output layers of the feedforward neural 
+network.  
+
+Hidden 
+layers 
+
+HyperbolicTangent 
+function 
+
+Output 
+layer 
+
+Linear function 
+
+y =
+(cid:0) x
+ex (cid:0)
+ex + e(cid:0) x 
+
+e
+
+y = x  
+
+contours of the second Piola-Kirchhoff stress S11  and the material con-
+stant C11 are shown as a function of the Green-Lagrange strain tensor E11 
+and  E22  when  E12  = 0  using the  trained deep  neural  networks in  the 
+machine  learning  system  (surfaces),  where  the  results  are  compared 
+with those obtained from the molecular dynamics analysis (points). In 
+this figure, the outputs of the machine learning system, i.e. the second 
+Piola-Kirchhoff stress S11 and the material constant C11, are plotted for 
+the  Ni-based  single  crystal  superalloys  at  different  void  defects.  The 
+softening plasticity behavior of the Ni/Ni3Al is obvious as the percentage 
+of void defect increases. Obviously, a good agreement can be observed 
+
+Table 3 
+A comparison of different common training algorithms.  
+
+Training algorithm 
+
+Training error 
+
+Test error 
+
+Training time (s) 
+
+Gradient Descent 
+Scaled Conjugate Gradient 
+Conjugate Gradient 
+Quasi-Newton 
+Levenberg-Marquardt 
+Bayesian Regularization 
+
+129.0229 
+0.9016 
+0.8341 
+0.2687 
+0.0983 
+0.0204 
+
+130.7400 
+0.8885 
+0.8699 
+0.2793 
+0.1175 
+0.0326 
+
+0.0447 
+0.1839 
+0.2800 
+0.3525 
+0.7168 
+3.6264  
+
+Fig. 9. The training process for the stress-strain curve of a shear loading test; The shaded area presents the difference between the upper and lower bounds for 100 
+datasets using various training algorithms. 
+
+InternationalJournalofMechanicalSciences239(2023)10785811A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 10. The contours of (a) the second Piola-Kirchhoff stress S11 predicted by the trained neural networks on the datasets obtained from the MD analysis (surfaces) 
+and those obtained from the MD analysis (points), and (b) the material constant C11  as a function of the Green-Lagrange strain tensor E11  and E22  when E12  = 0. 
+
+between the results of the proposed machine learning system and those 
+of MD analysis at different percentages of the void defect. It can be seen 
+from this figure that the variations of stress S11 and material constant C11 
+become more smooth and their maximum values decrease as the per-
+centage of void defect increases. In Table 4, a comparison of the elas-
+ticity constants is performed for the Ni3Al between the machine learning 
+system and those obtained from the explicit formulation (17) by taking 
+derivation from the first Piola-Kirchhoff stress tensor with respect to the 
+deformation  gradient,  and  the  molecular  dynamics  analysis.  In  this 
+table,  the  results  of  the  proposed  machine  learning  system,  explicit 
+formulation, and molecular dynamics analysis are compared with the 
+generalized  gradient  approximation  (GGA)  reported  in  [75–77]  and 
+those of experimental investigation performed in [78–80]. Due to the 
+cubic structure of the perfect RVE with γ and γ′
+phase in the Ni-based 
+single crystal superalloy, it is obvious that C11  = C22  = C33, C12  = C13 
+= C23 and C44 = C55 = C66, so only the material constants C11, C12 and 
+C44  are  reported  in  this  table  together  with  the  bulk  modulus,  shear 
+modulus, Young modulus, and Poison ratio of the Ni3Al. In Fig. 11, the 
+material  constants  C11,  C12  and  C44  obtained  for  the  Ni-based  single 
+crystal superalloys at different void defects using the machine learning 
+system are compared with those of the explicit formulation (17) and the 
+molecular  dynamics  analysis.  It  can  be  concluded  from  Fig.  11  and 
+Table 4 that a reasonable agreement can be observed between the results 
+of the proposed machine learning system and those obtained from other 
+techniques. 
+
+5. Machine learning-based multiscale simulation results 
+
+In  order  to  illustrate  the  accuracy  and  capability  of  the  proposed 
+machine learning-based multiscale technique in modeling the mechan-
+ical  behavior  of  the  Ni-based  single  crystal  superalloys  with  different 
+void defects, several numerical examples are solved here. The first two 
+examples include a micro-plate in the uniaxial tensile test and a micro- 
+plate in the biaxial compression test that are solved using the proposed 
+computational algorithm, and the results are compared with the fully 
+atomistic  model.  The  third  example  illustrates  the  capability  of  the 
+proposed  computational  technique  in  modeling  the  mechanical 
+behavior of a micro-plate under pure-shear loading. The last example is 
+a  more  complex  geometry  of  a  perforated  cantilever  micro-beam  in 
+bending chosen  to demonstrate the  performance of the  proposed  ma-
+chine learning-based multiscale technique. All numerical examples are 
+modeled  in  the  plane-strain  condition,  where  the  domain  of  each 
+example  is  discretized  by  four-noded  quadrilateral  elements.  The 
+nonlinear FEM method, described in Section 2.1, is employed within the 
+framework  of  the  multiscale  technique  using  an  iterative  Newton- 
+Raphson procedure. In the framework of the multiscale procedure, the 
+strain tensor at each Gauss integration point of the coarse-scale domain 
+is utilized to derive the corresponding stress tensor and tangent modulus 
+from the trained neural networks. On the other hand, the trained deep 
+neural networks are employed as the constitutive law of the Ni-based 
+single  crystal  superalloys  in  the  proposed  ML-based  multiscale  tech-
+nique. In Fig. 12, the flowchart of the machine learning-based multiscale 
+analysis  in  modeling  the  mechanical  behavior  of  the  Ni-based  single 
+crystal superalloys is presented. 
+
+Table 4 
+A  comparison  of  the  elastic  constants  (GPa)  of  Ni3Al  obtained  from  the  machine  learning  system  and  those  of  explicit  formulation,  MD  analysis,  and  available 
+experimental data.  
+
+Elastic constant 
+
+Present work (ML) 
+Explicit formulation 
+MD analysis 
+GGA [75] 
+GGA [76] 
+GGA [77] 
+Experiment [78] 
+Experiment [79] 
+Experiment [80] 
+
+C11 
+
+224.44 
+237.48 
+210.36 
+225.3 
+232.7 
+240.1 
+223 
+221 
+224.5 
+
+C12 
+
+150.35 
+155.04 
+142.09 
+157.6 
+154.5 
+160.03 
+148 
+146 
+148.6 
+
+C44 
+
+119.62 
+128.58 
+115.80 
+121.1 
+123.0 
+123.83 
+125 
+124 
+124.4 
+
+BH 
+
+175.05 
+182.52 
+164.85 
+180.2 
+180.6 
+186.72 
+173 
+171 
+173.9 
+
+GH 
+
+74.91 
+81.61 
+71.15 
+72.9 
+77.8 
+78.85 
+77.33 
+76.9 
+77.8 
+
+EH 
+
+196.68 
+213.08 
+186.61 
+192.73 
+204.0 
+207.37 
+201.90 
+200 
+203.1 
+
+νH 
+
+0.313 
+0.305 
+0.311 
+0.322 
+0.311 
+0.315 
+0.305 
+0.398 
+0.305  
+
+InternationalJournalofMechanicalSciences239(2023)10785812A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 11. A comparison between the material constants (a) C11, (b) C12, and (c) C44 obtained from the machine learning system (current study) and those obtained 
+using the explicit formulation and the molecular dynamics analysis for the Ni-based single crystal superalloys with different percentages of void defects. 
+
+5.1. A micro-plate in the uniaxial tensile test 
+
+In the first example, a micro-plate of the Ni-based single crystal su-
+peralloys with different percentages of void defects is modeled in the 
+uniaxial tensile test using the proposed computational algorithm. The 
+geometry  and  boundary  conditions  of  the  micro-plate  and  the  corre-
+sponding multiscale and fully atomistic models are illustrated in Fig. 13. 
+The  micro-plate  is  85  × 85nm,  which  is  subjected  to  a  prescribed 
+displacement in y (cid:0) direction under the displacement-control approach. 
+The fully atomistic model consists of 10 × 10 RVEs of the Ni/Ni3Al with 
+γ and γ′
+phases. In Fig. 14(a), a comparison of the stress–strain curves is 
+performed  between  the  proposed  machine  learning-based  multiscale 
+technique  and  those  of  molecular  dynamics  analysis  at  different  per-
+centages of void defect. A good agreement can be observed between the 
+ML-based multiscale method and the fully atomistic model. In Fig. 14 
+(b),  the  force–displacement  curves  are  plotted  using  the  ML-based 
+multiscale analysis for the RVE of 3% void defects at different number 
+of finite element meshes. It is obvious from the stress-strain curves and 
+force-displacement  graphs  that  the  proposed  ML-based  multiscale 
+technique  is  capable  of  modeling  the  mechanical  behavior  of  micro- 
+plate in the uniaxial tensile test until the failure point, which is crucial 
+in such simulations. In Fig. 14(c), the stress contours S11 are presented at 
+the failure point for different percentages of void defects. Obviously, it 
+can be seen that the nonlinear behavior of the micro-plate commences 
+from  the  peak  of  the  force-displacement  curve.  Clearly,  the  highly 
+nonlinear behavior of the micro-plate can be properly captured by the 
+proposed ML-based multiscale method. 
+
+5.2. A micro-plate in the biaxial compression test 
+
+In the second example, a micro-plate of the Ni-based single crystal 
+superalloys with different percentages of void defect is modeled in the 
+biaxial  compression  test,  and  the  results  are  compared  with  the  fully 
+atomistic model. The geometry and boundary conditions of the micro- 
+plate,  along  with  the  corresponding  multiscale  and  fully  atomistic 
+model,  are  illustrated  in  Fig.  15.  On  the  virtue  of  symmetry,  the 
+
+multiscale analysis is performed for one-quarter of the micro-plate with 
+16  elements.  In  Fig.  16(a),  the  stress–strain  curves  are  compared  be-
+tween the proposed machine learning-based multiscale technique and 
+those of molecular dynamics analysis at different percentages of void 
+defect. A good agreement can be observed between the ML-based mul-
+tiscale method and the fully atomistic model. In Fig. 16(b), the force-
+–displacement curves are plotted for the micro-plate of Ni-based single 
+crystal superalloys at different percentages of void defect. It can be seen 
+that as the void defect increases, the curvature of the force–displacement 
+diagram caused by the slip planes vanishes, and the graph becomes more 
+smooth. In Fig. 17, a comparison of the stress–strain curves is performed 
+at different percentages of void defect between the ML-based multiscale 
+model, molecular dynamics analysis, and those obtained from the con-
+ventional finite  element  method  considering  the  geometrical  nonline-
+arity.  Also  presented  in  these  graphs  are  the  contours  of  centro- 
+symmetry  parameter  obtained  from  the  molecular  dynamics  analysis 
+at different strain values, in which the green color is the atoms of perfect 
+FCC structure, the red color is the atoms of HCP structure, and the light 
+gray  denotes  the  atoms  of  other  crystalline  structures.  A  comparison 
+between  the  machine  learning-based  multiscale  technique  and  the 
+standard  nonlinear  finite  element  method  presented  in  these  graphs 
+clearly presents the capability of the proposed computational algorithm 
+in  modeling  the  nonlinear  behavior  of  micro-plate  in  the  biaxial 
+compression test. 
+
+5.3. A micro-plate in the pure-shear test 
+
+In  the  next  example,  a  micro-plate  of  the  Ni-based  single  crystal 
+superalloys  is  modeled  in  the  pure-shear  test  using  the  proposed 
+computational  algorithm.  The  micro-plate  is  100  × 100μm,  which  is 
+fixed  at  the  bottom  edge  and  subjected  to  a  horizontal  prescribed 
+displacement at the top edge, while this edge is restrained in the vertical 
+direction, as shown in Fig. 18. In this figure, the geometry, boundary 
+conditions, and FE mesh of the multiscale analysis of the micro-plate are 
+presented.  The  micro-plate  is  discretized  using  64  quadrilateral  ele-
+ments  with  four  Gauss  points  for  each  element.  In  Fig.  19(a),  the 
+
+InternationalJournalofMechanicalSciences239(2023)10785813A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 12. The flowchart of (a) machine learning system and (b) multiscale analysis to study the mechanical behavior of the Ni-based single crystal superalloys with 
+different quanitity of void defects. 
+
+Fig. 13. A micro-plate in the uniaxial tensile test; (a) multiscale model, (b) fully atomistic model.  
+
+horizontal force–displacement curves are plotted for different percent-
+ages of void defect at the top edge of the micro-plate. In Fig. 19(b), the 
+shear stress – shear strain curves are plotted for a Gauss point near the 
+
+top-right corner of the micro-plate using different number of elements. 
+Obviously, the convergence can be observed in the stress–strain curve by 
+increasing the number of elements. Also presented in Fig. 19(c) are the 
+
+InternationalJournalofMechanicalSciences239(2023)10785814A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 14. A micro-plate in the uniaxial tensile test; (a) A comparison of the stress-strain curves between the molecular dynamics analysis and machine learning system, 
+(b) The force-displacement curves of the ML-based multiscale analysis for the RVE of 3% voids using different number of elements, (c) the stress contours S11 at the 
+failure point for different percentages of void defects. 
+
+Fig. 15. A micro-plate in the biaxial compression test; (a) multiscale model, (b) fully atomistic model.  
+
+= 8μm. 
+contours  of  the  second  Piola-Kirchhoff  shear  stress  S12  at  uA
+x 
+According to the snapshots presented in this figure, it can be seen that a 
+wide range of stress levels is obtained at the same level of deformation 
+by decreasing the void defect. In other words, the stress concentration 
+reduces as the void defect increases, and the material displays a soft-
+ening behavior. In Fig. 20, the shear stress–strain curves of the ML-based 
+multiscale simulations are plotted for a Gauss point near the top-right 
+corner  at  different  percentages  of  the  void  defect.  In  this  figure,  the 
+crystalline  structures  of  the  atomistic  RVE  are  presented  due  to 
+
+dislocation formation in the γ and γ′
+phases corresponding to the peak 
+region  of  the  stress–strain  curve  of  the  model  with  no  void  defect. 
+Obviously, it can be seen that before the peak of the stress–strain curve, 
+there  is  no  dislocation  in  the  atomic  structure.  However,  as  the  pre-
+scribed deformation increases, dislocations occur firstly in the γ phase 
+due to the slippage of the atoms in the [1 1 1] plane, and then enter into 
+the γ′
+phase. As a result, a sudden drop can be observed in the stress–-
+strain curve. Obviously, the maximum stress value of the micro-plate is 
+S12 = 6.8GPa at E12 = 0.05; it can be seen that the behavior of the micro- 
+
+InternationalJournalofMechanicalSciences239(2023)10785815A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 16. A micro-plate of the Ni-based single crystal superalloy with different void defects in the biaxial compression test; (a) A comparison of the stress-strain curves 
+between the molecular dynamics analysis and the machine learning system, (b) The force-displacement curves obtained from the multiscale analysis. 
+
+Fig. 17. A micro-plate of the Ni-based single crystal superalloy with different void defects in the biaxial compression test, (a) no-voids, (b) 1% voids, (c) 2% voids, 
+and (d) 3% voids; A comparison of the stress-strain curves between the molecular dynamics method, machine learning-based multiscale technique, and conventional 
+finite element method considering the geometrical nonlinearity. 
+
+plate is highly nonlinear from 6.8GPa to the end of loading. Finally, the 
+contours of stress components S11, S22, and S12 are presented in Fig. 21 
+for  the  micro-plate  with  no  void  using  the  machine  learning-based 
+multiscale analysis at different numbers of elements. 
+
+5.4. A perforated cantilever micro-beam in bending 
+
+In the last example, a more complex geometry is chosen to illustrate 
+the  performance  of  the  proposed  machine  learning-based  multiscale 
+technique in modeling a perforated cantilever micro-beam in bending, 
+as shown in Fig. 22. The geometry, boundary conditions, and FE mesh of 
+the multiscale analysis of the perforated micro-beam are presented in 
+this figure. The beam consists of 2880 elements and 3643 nodes with 
+dimensions of 1200 × 120μm. The left edge of the beam is restrained 
+
+against  the  vertical  and  horizontal  displacements,  while  a  prescribed 
+displacement is applied at the right edge of the beam. In Fig. 23(a), the 
+force–displacement  curves  are  plotted  at  point  A  for  the  perforated 
+micro-beam of Ni-based single crystal superalloys at different percent-
+ages of the void defect. Also plotted in Fig. 23(b) are the stress–strain 
+(S11,E11) curves of a Gauss point at the top-left of the perforated beam 
+for different percentages of the void defect. In Fig. 24, the contours of 
+the 2nd Piola-Kirchhoff stress components S11, S22 and S12 are presented 
+at the final stage of deformation for the micro-beam with no void defect 
+using  the  ML-based  multiscale  analysis.  Finally,  the  snapshots  of  the 
+second Piola-Kirchhoff stress S11  contours are shown in Fig. 25 for the 
+shaded area of the micro-beam, depicted in Fig. 24, at different stages of 
+bending  for  the  perforated  beam  with  different  percentages  of  void 
+defect.  Obviously,  it  can  be  seen  that  by  increasing  the  prescribed 
+
+InternationalJournalofMechanicalSciences239(2023)10785816A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+scales. The geometrical nonlinearity was captured using the nonlinear 
+finite  element  formulation  within  the  framework  of  the  multiscale 
+model; and the material nonlinearity was captured using the molecular 
+dynamics analysis, in which the material properties such as the stress 
+and tangent modulus tensors were derived for each Gauss integration 
+point from the training process in the machine learning system. In order 
+to distinguish the proper atomistic RVE in the multiscale analysis, the 
+Ni-based superalloys with different void defects were considered and the 
+effect of various parameters including the strain rate of loading, RVE 
+size, and RVE replication was investigated. Various loading paths were 
+employed based on a combination of F11, F22, and F12=F21. Each loading 
+path  was  applied  on  the  atomistic  RVE,  and  the  corresponding  stress 
+values  were  obtained  from  the  molecular  dynamics  analysis.  In  this 
+manner, the kinematic compatibility was performed between the two 
+scales by applying the periodic boundary conditions for the atomistic 
+RVE, and the energetic consistency was employed using the Hill-Mandel 
+theory on the atomistic RVE analysis. 
+
+Accordingly,  a  total  number  of  126,773  data  samples  (atomistic 
+RVEs) was constructed from the Ni/Ni3Al, in which each data sample 
+was subjected to a predefined deformation gradient tensor. Each data 
+sample was modeled using the molecular dynamics analysis under the 
+desired deformation gradient tensor to derive the stress–strain of the Ni/ 
+Ni3Al atomistic RVE. The procedure was carried out for the atomistic 
+RVE with different percentages of void defect, i.e. the RVE with no void, 
+as well as the RVE with 1%, 2%, and 3% void defects. The datasets were 
+then divided into several clusters by the K (cid:0) means algorithm according 
+to the strain tensors. Each cluster was assigned to a distinct deep neural 
+network to increase the regression accuracy. The Bayesian regulariza-
+tion  algorithm  was  applied  to  obtain  the  optimal  values  of  neural 
+network coefficients; the accuracy and ability of which were examined 
+in comparison with other common optimization algorithms. The trained 
+deep neural networks were finally employed to derive the constitutive 
+
+Fig.  18. A  micro-plate  in  the  pure  shear  test;  The  FE  mesh  of  the  multi-
+scale model. 
+
+displacement, the stress S11 develops on the top and bottom edges of the 
+micro-beam, in which the range of stress values decreases as the void of 
+the beam increases. 
+
+6. Conclusions 
+
+In the present paper, the machine learning-based atomistic-contin-
+uum  multiscale  technique  was  developed  to  model  the  mechanical 
+behavior of Ni-based superalloys. The kinematic and energetic consis-
+tency  principles  were  employed  to  link  the  atomistic  and  continuum 
+
+Fig. 19. A micro-plate of the Ni-based single crystal superalloys with different percentages of void defects in the pure shear test; (a) the horizontal force-displacement 
+curves at the top edge, (b) The shear stress-shear strain curves for a Gauss point near the top-right corner using different number of elements, (c) the contours of 
+second Piola-Kirchhoff shear stress S12  at uA
+
+x = 8μm. 
+
+InternationalJournalofMechanicalSciences239(2023)10785817A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 20. A micro-plate of the Ni-based single crystal superalloys with different void defects in the pure shear test; (a) The shear stress-strain curves for a Gauss point 
+near the top-right corner, (b) The crystalline structure of the atomistic RVE due to dislocation formations in the γ and γ’ phases corresponding to the peak region of 
+the stress-strain curve corresponding to the RVE with no–voids (the shaded area). 
+
+Fig. 21. A micro-plate of the Ni-based single crystal superalloys with no–void defect in the pure shear test; The contours of stress components S11, S22, and S12 
+obtained from the machine learning-based multiscale analysis. 
+
+Fig. 22. A perforated cantilever micro-beam in bending; The FE mesh of the multiscale model.  
+
+law of the Ni-based single crystal superalloys for the proposed ML-based 
+multiscale technique. In the framework of multiscale analysis, the strain 
+tensor at each Gauss integration point of the coarse-scale domain was 
+utilized to obtain the corresponding stress tensor and tangent modulus 
+
+from the trained neural networks. 
+
+Finally,  several  numerical  examples  were  solved  to  illustrate  the 
+accuracy and capability of the proposed machine learning-based mul-
+tiscale technique in modeling the mechanical behavior of the Ni-based 
+
+InternationalJournalofMechanicalSciences239(2023)10785818A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 23. A perforated cantilever beam of the Ni-based single crystal superalloys with different percentages of void defects in bending; (a) The force-displacement 
+curves of point A, (b) The stress-strain curves of a Gauss point at the top-left of the perforated beam using the machine learning-based multiscale analysis. 
+
+Fig. 24. A perforated cantilever beam of the Ni-based single crystal superalloys with no–void defect in bending; The contours of the second Piola-Kirchhoff stresses 
+S11, S22  and S12  at the final stage of deformation using the machine learning-based multiscale analysis. 
+
+single  crystal  superalloys  with  different  void  defects.  In  the  first  two 
+examples, a micro-plate in the uniaxial tensile test and a micro-plate in 
+the  biaxial  compression  test  were  solved  using  the  proposed 
+
+computational algorithm, and the results were compared with the fully 
+atomistic model. The third example was chosen to illustrate the capa-
+bility  of  the  proposed  computational  technique  in  modeling  the 
+
+InternationalJournalofMechanicalSciences239(2023)10785819A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+Fig. 25. A perforated cantilever beam of the Ni-based single crystal superalloys with different quantities of void defects in bending; The second Piola-Kirchhoff stress 
+S11  contours for the shaded area of the micro-beam depicted in Fig. 24 at different stages of bending. 
+
+mechanical behavior of a micro-plate under pure-shear loading. The last 
+example was a more complex geometry of a perforated cantilever micro- 
+beam  in  bending  chosen  to  demonstrate  the  performance  of  the  pro-
+posed  machine  learning-based  multiscale  technique.  In  all  numerical 
+examples,  the  effect  of  void  defects  was  investigated  to  observe  the 
+plasticity behavior of material by increasing the void defects. The results 
+of the multiscale analysis clearly present the capability of the proposed 
+computational  algorithm  in  capturing  the  phenomena,  such  as  the 
+rupture and stress concentration in Ni-based superalloys. It was shown 
+that the highly nonlinear behavior of the Ni-based superalloys can be 
+appropriately captured by the proposed ML-based multiscale method. 
+
+Credit author statement 
+
+This is to certify that all authors have contributed in different aspects 
+
+of this research, including:  
+
+• Development of formulation of the research.  
+• Development of methodology, and creation of models.  
+• Implementation of the computer code.  
+• Verification of the model.  
+• Preparation of the published work. 
+
+Declaration of Competing Interest 
+
+The authors declare that they have no known competing financial 
+interests or personal relationships that could have appeared to influence 
+the work reported in this paper. 
+
+Data availability 
+
+Data will be made available on request. 
+
+References 
+
+[1] Khoei AR, Jahanshahi M. Multiscale modeling of plastic deformations in nano-scale 
+
+materials; transition to plastic limit. Int J Numer Methods Eng 2017;109: 
+1180–216. 
+
+[2] Yu S, Yang S, Cho M. Multiscale modeling of cross-linked epoxy nanocomposites to 
+characterize the effect of particle size on thermal conductivity. J Appl Phys 2011; 
+110:124302. 
+
+[3] Talebi H, Silani M, Bordas SPA, Kerfriden P, Rabczuk T. A computational library for 
+
+multiscale modeling of material failure. Comput Mech 2014;53:1047–71. 
+[4] Curtin WA, Miller RE. Atomistic/continuum coupling in computational. Modell 
+
+Simul Mater Sci Eng 2003;11:33. 
+
+[5] Erkmen RE. Bridging multiscale approach to consider the effects of local 
+
+deformations in the analysis of thin-walled members. Comput Mech 2013;52: 
+65–79. 
+
+[6] Beex LAA, Peerlings RHJ, Geers MGD. A multiscale quasi-continuum method for 
+dissipative lattice models and discrete networks. J Mech Phys Solids 2014;64: 
+154–69. 
+
+[7] Khoei AR, Aramoon A, Jahanbakhshi F, Dormohammadi H. A coupling atomistic- 
+continuum approach for modeling mechanical behavior of nano-crystalline 
+structures. Comput Mech 2014;54:269–86. 
+
+[8] Khoei AR, Jahanbakhshi F, Aramoon A. A concurrent multiscale technique in 
+
+modeling heterogeneous FCC nano-crystalline structures. Mech Mater 2015;83: 
+40–65. 
+
+[9] Patil RU, Mishra BK, Singh IV. A new multiscale XFEM for the elastic properties 
+
+evaluation of heterogeneous materials. Int J Mech Sci 2017;122:277–87. 
+[10] Zhang B, Yang Z, Wu Y, Sun H. Hierarchical multiscale modeling of failure in 
+
+unidirectional fiber-reinforced plastic matrix composite. Mater Des 2010;31: 
+2312–8. 
+
+[11] Blanco PJ, S´anchez PJ, de Souza Neto EA, Feij´oo RA. Variational foundations and 
+generalized unified theory of RVE-based multiscale models. Arch Comput Methods 
+Eng 2016;23:191–253. 
+
+[12] Tchalla A, Belouettar S, Makradi A, Zahrouni H. An ABAQUS toolbox for multiscale 
+
+finite element computation. Compos Part B 2013;52:323–33. 
+
+[13] Keshavarz S, Ghosh S, Reid ACE, Langer SA. A non-Schmid crystal plasticity finite 
+element approach to multiscale modeling of nickel-based superalloys. Acta Mater 
+2016;114:106–15. 
+
+[14] Fang Q, Lu W, Chen Y, Feng H, Liaw PK, Li J. Hierarchical multiscale crystal 
+
+plasticity framework for plasticity and strain hardening of multi-principal element 
+alloys. J Mech Phys Solids 2022;169:105067. 
+
+[15] Ericksen JL. On the Cauchy–Born rule. Math Mech Solids 2008;13:199–220. 
+[16] Khoei AR, Ghahremani P, Qomi MJA, Banihashemi P. Stability and size- 
+
+dependency of temperature-related Cauchy–Born hypothesis. Comput Mater Sci 
+2011;50:1731–43. 
+
+[17] Khoei AR, Qomi MJA, Kazemi MT, Aghaei A. On the validity of Cauchy–Born 
+
+hypothesis using Sutton-Chen many-body potential. Comput Mater Sci 2009;44: 
+999–1006. 
+
+[18] Khoei AR, Aramoon A. A multiscale modeling of surface effect via the modified 
+
+boundary Cauchy-Born model. Mater Sci Eng C 2012;32:1993–2000. 
+
+[19] Khoei AR, Ghahremani P. Temperature-dependent multiscale modeling of surface 
+
+effects on nanomaterials. Mech Mater 2012;46:94–112. 
+
+[20] Khoei AR, Ghahremani P, Dormohammadi H. Multiscale modeling of surface 
+
+effects in nanomaterials with temperature-related Cauchy-Born hypothesis via the 
+modified boundary Cauchy-Born model. Int J Numer Methods Eng 2014;97: 
+97–110. 
+
+[21] Shahabodini A, Ansari R, Darvizeh M. Multiscale modeling of embedded graphene 
+sheets based on the higher-order Cauchy-Born rule: nonlinear static analysis. 
+Compos Struct 2017;165:25–43. 
+
+[22] Khoei AR, Jahanshahi M, Toloui G. Validity of Cauchy–Born hypothesis in 
+
+multiscale modeling of plastic deformations. Int J Solids Struct 2017;115–116: 
+224–47. 
+
+InternationalJournalofMechanicalSciences239(2023)10785820A.R. Khoei and M. Kianezhad                                                                                                                                                                                                               
+
+[23] Khoei AR, Sameti AR, Kazerooni YN. A continuum-atomistic multiscale technique 
+for nonlinear behavior of nanomaterials. Int J Mech Sci 2018;148:191–208. 
+[24] Jahanshahi M, Khoei AR, Heidarzadeh N, Jafarian N. A hierarchical thermo- 
+mechanical multiscale technique for modeling of edge dislocations in nano- 
+crystalline structures. Comput Mater Sci 2018;141:360–74. 
+
+[25] Jahanshahi M, Ahmadi H, Khoei AR. A hierarchical hyperelastic-based approach 
+for multiscale analysis of defective nanomaterials. Mech Mater 2020;140:103206. 
+
+[51] Geers MGD, Kouznetsova VG, Matouˇs K, Yvonnet J. Homogenization methods and 
+multiscale modeling: nonlinear problems. Encyclopedia of Computational 
+Mechanics. 2nd ed. John Wiley; 2017. p. 1–34. 
+
+[52] Miehe C, Schr¨oder J, Becker M. Computational homogenization analysis in finite 
+elasticity: Material and structural instabilities on the micro- and macro-scales of 
+periodic composites and their interaction. Comput Meth Appl Mech Eng 2002;191: 
+4971–5005. 
+
+[26] Ghafouri A, Azizi B, Nejat H. Vibrational analysis of Ag, Cu and Ni nanobeams 
+
+[53] Hollingsworth SA, Dror RO. Molecular dynamics simulation for all. Neuron 2018; 
+
+using a hybrid continuum-atomistic model. Int J Mech Sci 2020;165:105208. 
+[27] Ahmadi H, Jahanshahi M, Khoei AR, Bordas S. Mechanical behavior of multilayer 
+
+graphene reinforced epoxy nanocomposites via a hierarchical multiscale 
+technique. Carbon Trends 2021;4:100048. 
+
+[28] Budarapu PR, Gracie R, Yang SW, Zhuang X, Rabczuk T. Efficient coarse graining 
+in multiscale modeling of fracture. Theor Appl Fract Mech 2014;69:126–43. 
+[29] Yu Y, Wu D, Wang Q, Chen X, Gao W. Machine learning aided durability and safety 
+
+analyses on cementitious composites and structures. Int J Mech Sci 2019;160: 
+165–81. 
+
+[30] Sun H, Peng F, Zhou L, Yan R, Zhao S. A hybrid driven approach to integrate 
+
+surrogate model and Bayesian framework for the prediction of machining errors of 
+thin-walled parts. Int J Mech Sci 2021;192:106111. 
+
+[31] Peng GCY, Alber M, Tepole AB, et al. Multiscale Modeling Meets Machine Learning: 
+
+What Can We Learn? Arch Comput Meth Eng 2020;28:1017–37. 
+
+[32] Alber M, Tepole AB, Cannon WR, et al. Integrating machine learning and 
+
+multiscale modeling–perspectives, challenges, and opportunities in the biological, 
+biomedical, and behavioral sciences. NPJ Digit Med 2019;2:115. 
+
+[33] Samaniego E, Anitescu C, Goswami S, Nguyen VM. An energy approach to the 
+
+solution of partial differential equations in computational mechanics via machine 
+learning: Concepts, implementation and applications. Comput Meth Appl Mech 
+Eng 2020;362:112790. 
+
+[34] Unger JF, K¨onke C. Neural networks as material models within a multiscale 
+
+approach. Comput Struct 2009;87:1177–86. 
+
+[35] B´elisle E, Huang Z, Le Digabel S, Gheribi AE. Evaluation of machine learning 
+
+interpolation techniques for prediction of physical properties. Comput Mater Sci 
+2015;98:170–7. 
+
+[36] Le B, Yvonnet J, He QC. Computational homogenization of nonlinear elastic 
+
+materials using neural networks. Int J Numer Methods Eng 2015;104:1061–84. 
+
+[37] Im S, Kim H, Kim W, Cho M. Neural network constitutive model for crystal 
+
+99:1129–43. 
+
+[54] Daw MS, Foiles S, Baskes M. The embedded-atom method : a review of theory and 
+
+applications. Mater Sci Rep 1993;9:251–310. 
+
+[55] Taylor P, Pun GPP, Mishin Y. Development of an interatomic potential for the Ni-Al 
+
+system. Philos Mag 2009;89:3245–67. 
+
+[56] Plimpton S. Fast parallel algorithms for short-range molecular dynamics. J Comput 
+
+Phys 1995;117:1–19. 
+
+[57] Schweiger H, Semenova O, Wolf W, et al. Energetics of point defect formation in 
+
+Ni3Al. Scr Mater 2002;46:37–41. 
+
+[58] Krawczyk J, Bogdanowicz W, Kuczkowska AH, et al. Influence of heat treatment on 
+defect structures in single-crystalline blade roots studied by x-ray topography and 
+positron annihilation lifetime spectroscopy. Metall Mater Trans A 2018;49: 
+4353–61. 
+
+[59] Krawczyk J, Paszkowski R, Bogdanowicz W, et al. Defect creation in the root of 
+single-crystalline turbine blades made of Ni-based superalloy. Materials 2019;12: 
+870. 
+
+[60] Zhang X, Wang CY. First-principles study of vacancy formation and migration in 
+
+clean and Re-doped γ′
+
+-Ni3Al. Acta Mater 2009;57:224–31. 
+
+[61] Ruban AV, Popov VA, Portnoi VK, Bogdanov VI. First-principles study of point 
+
+defects in Ni3Al. Philos Mag 2014;94:20–34. 
+
+[62] Sun J, Lin D, Lin TL. Theoretical and positron annihilation study of point defects in 
+
+intermetallic compound Ni3Al. Acta Metall Mater 1994;42:195–200. 
+
+[63] Mitchell TM. Machine Learning. McGraw-Hill; 1997. 
+[64] Kodinariya TM, Makwana PR. Review on determining number of cluster in K- 
+means clustering. Int J Adv Res Comput Sci Manag Stud 2013;1:90–5. 
+
+[65] Bin Mohamad I, Usman D. Standardization and its effects on K-means clustering 
+
+algorithm. Res J Appl Sci Eng Technol 2013;6:3299–303. 
+
+[66] Pham DT, Dimov SS, Nguyen CD. Selection of K in K-means clustering. Proc Inst 
+
+Mech Eng Part C 2005;219:103–19. 
+
+structures. Comput Mech 2021;67:185–206. 
+
+[67] Kinsley H, Kukieła D. Neural Networks from Scratch in Python. Harrison Kinsley; 
+
+[38] Yamanaka A, Kamijyo R, Koenuma K, Watanabe I, Kuwabara T. Deep neural 
+
+2020. 
+
+network approach to estimate biaxial stress-strain curves of sheet metals. Mater 
+Des 2020;195:108970. 
+
+[39] Liu Z, Wu CT, Koishi M. A deep material network for multiscale topology learning 
+
+[68] Karlik B, Olgac AV. Performance analysis of various activation functions in 
+
+generalized MLP architectures of neural networks. Int J Artif Intell Expert Syst 
+2011;1:111–22. 
+
+and accelerated nonlinear modeling of heterogeneous materials. Comput Meth 
+Appl Mech Eng 2019;345:1138–68. 
+
+[69] Sibi P, Jones SA, Siddarth P. Analysis of different activation functions using back 
+propagation neural networks. J Theor Appl Inf Technol 2013;47:1264–8. 
+
+[40] Wu L, Nguyen VD, Kilingar NG, Noels L. A recurrent neural network-accelerated 
+multiscale model for elasto-plastic heterogeneous materials subjected to random 
+cyclic and non-proportional loading paths. Comput Meth Appl Mech Eng 2020;369: 
+113234. 
+
+[41] Wang K, Sun W, Du Q. A cooperative game for automated learning of elasto- 
+
+plasticity knowledge graphs and models with AI-guided experimentation. Comput 
+Mech 2019;64:467–99. 
+
+[42] Silva VLS, Salinas P, Jackson MD, Pain CC. Machine learning acceleration for 
+
+nonlinear solvers applied to multiphase porous media flow. Comput Meth Appl 
+Mech Eng 2021;384:113989. 
+
+[70] Johansson EM, Dowla FU, Goodman DM. Backpropagation learning for multilayer 
+
+feedforward neural networks using the conjugate gradient method. Int J Neural 
+Syst 1991;2:291–301. 
+
+[71] Møller MF. A scaled conjugate gradient algorithm for fast supervised learning. 
+
+Neural Netw 1993;6:525–33. 
+
+[72] Setiono R, Hui LCK. Use of a quasi-Newton method in a feedforward neural 
+network construction algorithm. IEEE Trans Neural Netw 1995;6:273–7. 
+[73] Hagan MT, Menhaj MB. Training feedforward networks with the Marquardt 
+
+algorithm. IEEE Trans Neural Netw 1994;5:989–93. 
+
+[74] Burden F, Winkler D. Bayesian regularization of neural networks. Methods Mol Biol 
+
+[43] Wu X, Makineni SK, Liebscher CH, et al. Unveiling the Re effect in Ni-based single 
+
+2008;458:25–44. 
+
+crystal superalloys. Nat Commun 2020;11:389. 
+
+[44] Sugui T, Jun X, Xiaoming Z, et al. Microstructure and creep behavior of FGH95 
+nickel-base superalloy. Materials Science and Engineering: A 2011;528:2076–84. 
+[45] Ding Q, Li S, Chen LQ, et al. Re segregation at interfacial dislocation network in a 
+
+nickel-based superalloy. Acta Mater 2018;154:137–46. 
+
+[46] Reed RC. The Superalloys: Fundamentals and Applications. Cambridge University 
+
+Press; 2006. 
+
+[47] Keshavarz S, Ghosh S. Multiscale crystal plasticity finite element model approach 
+
+to modeling nickel-based superalloys. Acta Mater 2013;61:6549–61. 
+
+[48] Keshavarz S, Ghosh S. Hierarchical crystal plasticity FE model for nickel-based 
+
+superalloys: Sub-grain microstructures to polycrystalline aggregates. Int J Solids 
+Struct 2015;55:17–31. 
+
+[49] Geers MGD, Kouznetsova VG, Brekelmans WAM. Multiscale computational 
+
+homogenization: trends and challenges. J Comput Appl Math 2010;234:2175–82. 
+[50] Kwon YW, Manthena C. Homogenization technique of discrete atoms into smeared 
+
+continuum. Int J Mech Sci 2006;48:1352–9. 
+
+[75] Hou H, Wen Z, Zhao Y, Fu L, Wang N, Han P. First-principles investigations on 
+structural, elastic, thermodynamic and electronic properties of Ni3X (X = Al, Ga 
+and Ge) under pressure. Intermetallics 2014;44:110–5. 
+
+[76] Zhao W, Sun Z, Gong S. Synergistic effect of co-alloying elements on site 
+
+preferences and elastic properties of Ni3Al: A first-principles study. Intermetallics 
+2015;65:75–80. 
+
+[77] Luan X, Qin H, Liu F, et al. The mechanical properties and elastic anisotropies of 
+
+cubic Ni3Al from first principles calculations. Cryst 2018;8:307. 
+◦
+[78] Kayser FX, Stassis C. The elastic constants of Ni3Al at 0 and 23.5
+
+C. Phys Status 
+
+Solidi 1981;64:335–42. 
+
+[79] Yasuda H, Takasugi T, Koiwa M. Elasticity of Ni-based L12-type intermetallic 
+
+compounds. Acta Metall Mater 1992;40:381–7. 
+
+[80] Prikhodko SV, Carnes JD, Isaak DG, et al. Temperature and composition 
+
+dependence of the elastic constants of Ni3Al. Metall Mater Trans A 1999;30: 
+2403–8. 
+
+InternationalJournalofMechanicalSciences239(2023)10785821

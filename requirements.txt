@@ -1,0 +1,22 @@
+# Core scientific stack
+numpy>=1.26
+pandas>=2.2
+scipy>=1.13
+matplotlib>=3.8
+seaborn>=0.13
+
+# Machine learning
+scikit-learn>=1.4
+joblib>=1.3
+
+# Deep learning (for autograd and neural nets)
+torch>=2.2
+
+# PDF text extraction
+pdfminer.six>=20231228
+
+# Configs
+pyyaml>=6.0
+
+# Notebook support (optional)
+jupyter>=1.0
